@@ -1,0 +1,235 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOptString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptNonNegNumber(data, field) {
+      return !(field in data) || (data[field] is number && data[field] >= 0);
+    }
+
+    function isValidTimestamps(data) {
+      return data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidHouseProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.houseName is string && data.houseName.size() >= 1 && data.houseName.size() <= 80 &&
+             data.accountRole in ['OWNER', 'MANAGER'] &&
+             data.defaultElectricRate is number && data.defaultElectricRate >= 0 &&
+             isOptString(data, 'ownerName', 80) &&
+             isOptString(data, 'managerName', 80) &&
+             isOptString(data, 'managerPhone', 30) &&
+             isOptString(data, 'address', 200) &&
+             isValidTimestamps(data);
+    }
+
+    function isValidUnit(data) {
+      return data.unitNumber is string && data.unitNumber.size() >= 1 && data.unitNumber.size() <= 30 &&
+             data.monthlyRent is number && data.monthlyRent >= 0 &&
+             data.status in ['OCCUPIED', 'VACANT'] &&
+             isOptString(data, 'floor', 30) &&
+             isOptNonNegNumber(data, 'defaultWaterBill') &&
+             isOptNonNegNumber(data, 'defaultGasBill') &&
+             isOptNonNegNumber(data, 'defaultInternetBill') &&
+             isOptNonNegNumber(data, 'defaultMaintenanceBill') &&
+             isOptNonNegNumber(data, 'defaultCleaningBill') &&
+             isOptNonNegNumber(data, 'defaultParkingBill') &&
+             isOptString(data, 'notes', 300) &&
+             isValidTimestamps(data);
+    }
+
+    function isValidTenant(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.phone is string && data.phone.size() >= 1 && data.phone.size() <= 25 &&
+             data.unitId is string && isValidId(data.unitId) &&
+             data.unitNumber is string && data.unitNumber.size() >= 1 && data.unitNumber.size() <= 30 &&
+             data.monthlyRent is number && data.monthlyRent >= 0 &&
+             data.advanceAmount is number && data.advanceAmount >= 0 &&
+             data.moveInDate is string && data.moveInDate.size() >= 1 && data.moveInDate.size() <= 20 &&
+             data.status in ['ACTIVE', 'MOVED_OUT'] &&
+             isOptString(data, 'moveOutDate', 20) &&
+             isOptString(data, 'agreementExpiryDate', 20) &&
+             isOptString(data, 'nidNumber', 40) &&
+             isOptString(data, 'notes', 300) &&
+             isValidTimestamps(data);
+    }
+
+    function isValidBill(data) {
+      return data.tenantId is string && isValidId(data.tenantId) &&
+             data.tenantName is string && data.tenantName.size() >= 1 && data.tenantName.size() <= 80 &&
+             data.unitId is string && isValidId(data.unitId) &&
+             data.unitNumber is string && data.unitNumber.size() >= 1 && data.unitNumber.size() <= 30 &&
+             data.billingMonth is string && data.billingMonth.size() == 7 &&
+             data.billCategory in ['RENT', 'WATER', 'ELECTRICITY', 'GAS', 'INTERNET', 'MAINTENANCE', 'CLEANING', 'PARKING', 'OTHER'] &&
+             data.amount is number && data.amount >= 0 &&
+             data.previousDue is number && data.previousDue >= 0 &&
+             data.paidAmount is number && data.paidAmount >= 0 &&
+             data.dueDate is string && data.dueDate.size() >= 1 && data.dueDate.size() <= 20 &&
+             data.status in ['DUE', 'PARTIAL', 'PAID'] &&
+             isOptString(data, 'tenantPhone', 25) &&
+             isOptNonNegNumber(data, 'prevMeterReading') &&
+             isOptNonNegNumber(data, 'currMeterReading') &&
+             isOptNonNegNumber(data, 'unitRate') &&
+             isOptString(data, 'notes', 300) &&
+             isValidTimestamps(data);
+    }
+
+    function isValidPayment(data) {
+      return data.receiptNumber is string && data.receiptNumber.size() >= 1 && data.receiptNumber.size() <= 40 &&
+             data.tenantId is string && isValidId(data.tenantId) &&
+             data.tenantName is string && data.tenantName.size() >= 1 && data.tenantName.size() <= 80 &&
+             data.unitId is string && isValidId(data.unitId) &&
+             data.unitNumber is string && data.unitNumber.size() >= 1 && data.unitNumber.size() <= 30 &&
+             data.billingMonth is string && data.billingMonth.size() == 7 &&
+             data.category in ['RENT', 'WATER', 'ELECTRICITY', 'GAS', 'OTHER'] &&
+             data.paymentMethod in ['CASH', 'BANK', 'BKASH', 'NAGAD'] &&
+             data.amount is number && data.amount > 0 &&
+             data.paymentStatus in ['PAID', 'PARTIAL', 'DUE'] &&
+             data.paidDateTime is string && data.paidDateTime.size() >= 1 && data.paidDateTime.size() <= 30 &&
+             isOptString(data, 'tenantPhone', 25) &&
+             isOptString(data, 'billId', 128) &&
+             isOptString(data, 'transactionId', 80) &&
+             isOptString(data, 'notes', 300) &&
+             isValidTimestamps(data);
+    }
+
+    function isValidExpense(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             data.category in ['MAINTENANCE', 'UTILITY', 'CLEANING', 'TAX', 'OTHER'] &&
+             data.billingMonth is string && data.billingMonth.size() == 7 &&
+             data.amount is number && data.amount > 0 &&
+             data.expenseDate is string && data.expenseDate.size() >= 1 && data.expenseDate.size() <= 20 &&
+             isOptString(data, 'notes', 300) &&
+             isValidTimestamps(data);
+    }
+
+    function isValidSmsLog(data) {
+      return data.tenantName is string && data.tenantName.size() >= 1 && data.tenantName.size() <= 80 &&
+             data.phone is string && data.phone.size() >= 1 && data.phone.size() <= 25 &&
+             data.smsType in ['RENT_CONFIRMATION', 'DUE_REMINDER', 'MONTHLY_RENT_REMINDER', 'BILL_REMINDER', 'CUSTOM'] &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 500 &&
+             data.sentDateTime is string && data.sentDateTime.size() >= 1 && data.sentDateTime.size() <= 30 &&
+             isOptString(data, 'tenantId', 128) &&
+             isValidTimestamps(data);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'houseName', 'accountRole', 'defaultElectricRate', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'houseName', 'ownerName', 'accountRole', 'managerName', 'managerPhone', 'address', 'defaultElectricRate', 'createdAt', 'updatedAt']) &&
+                       isValidHouseProfile(incoming());
+      allow update: if isOwner(userId) && isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidHouseProfile(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['houseName', 'ownerName', 'accountRole', 'managerName', 'managerPhone', 'address', 'defaultElectricRate', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /units/{unitId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(unitId);
+        allow create: if isOwner(userId) && isValidId(unitId) &&
+                         incoming().keys().hasAll(['unitNumber', 'monthlyRent', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['unitNumber', 'floor', 'monthlyRent', 'status', 'defaultWaterBill', 'defaultGasBill', 'defaultInternetBill', 'defaultMaintenanceBill', 'defaultCleaningBill', 'defaultParkingBill', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidUnit(incoming());
+        allow update: if isOwner(userId) && isValidId(unitId) &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidUnit(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['unitNumber', 'floor', 'monthlyRent', 'status', 'defaultWaterBill', 'defaultGasBill', 'defaultInternetBill', 'defaultMaintenanceBill', 'defaultCleaningBill', 'defaultParkingBill', 'notes', 'updatedAt']);
+      }
+
+      match /tenants/{tenantId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(tenantId);
+        allow create: if isOwner(userId) && isValidId(tenantId) &&
+                         incoming().keys().hasAll(['name', 'phone', 'unitId', 'unitNumber', 'monthlyRent', 'advanceAmount', 'moveInDate', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['name', 'phone', 'unitId', 'unitNumber', 'monthlyRent', 'advanceAmount', 'moveInDate', 'moveOutDate', 'agreementExpiryDate', 'nidNumber', 'status', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidTenant(incoming());
+        allow update: if isOwner(userId) && isValidId(tenantId) &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTenant(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'unitId', 'unitNumber', 'monthlyRent', 'advanceAmount', 'moveInDate', 'moveOutDate', 'agreementExpiryDate', 'nidNumber', 'status', 'notes', 'updatedAt']);
+      }
+
+      match /bills/{billId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(billId);
+        allow create: if isOwner(userId) && isValidId(billId) &&
+                         incoming().keys().hasAll(['tenantId', 'tenantName', 'unitId', 'unitNumber', 'billingMonth', 'billCategory', 'amount', 'previousDue', 'paidAmount', 'dueDate', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['tenantId', 'tenantName', 'tenantPhone', 'unitId', 'unitNumber', 'billingMonth', 'billCategory', 'amount', 'previousDue', 'paidAmount', 'dueDate', 'status', 'prevMeterReading', 'currMeterReading', 'unitRate', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidBill(incoming());
+        allow update: if isOwner(userId) && isValidId(billId) &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidBill(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['tenantId', 'tenantName', 'tenantPhone', 'unitId', 'unitNumber', 'billingMonth', 'billCategory', 'amount', 'previousDue', 'paidAmount', 'dueDate', 'status', 'prevMeterReading', 'currMeterReading', 'unitRate', 'notes', 'updatedAt']);
+      }
+
+      match /payments/{paymentId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(paymentId);
+        allow create: if isOwner(userId) && isValidId(paymentId) &&
+                         incoming().keys().hasAll(['receiptNumber', 'tenantId', 'tenantName', 'unitId', 'unitNumber', 'billingMonth', 'category', 'paymentMethod', 'amount', 'paymentStatus', 'paidDateTime', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['receiptNumber', 'tenantId', 'tenantName', 'tenantPhone', 'unitId', 'unitNumber', 'billId', 'billingMonth', 'category', 'paymentMethod', 'amount', 'paymentStatus', 'transactionId', 'paidDateTime', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidPayment(incoming());
+        allow update: if isOwner(userId) && isValidId(paymentId) &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidPayment(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['paymentMethod', 'amount', 'paymentStatus', 'transactionId', 'paidDateTime', 'notes', 'updatedAt']);
+      }
+
+      match /expenses/{expenseId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(expenseId);
+        allow create: if isOwner(userId) && isValidId(expenseId) &&
+                         incoming().keys().hasAll(['title', 'category', 'billingMonth', 'amount', 'expenseDate', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['title', 'category', 'billingMonth', 'amount', 'expenseDate', 'notes', 'createdAt', 'updatedAt']) &&
+                         isValidExpense(incoming());
+        allow update: if isOwner(userId) && isValidId(expenseId) &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidExpense(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'billingMonth', 'amount', 'expenseDate', 'notes', 'updatedAt']);
+      }
+
+      match /smsLogs/{logId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(logId);
+        allow create: if isOwner(userId) && isValidId(logId) &&
+                         incoming().keys().hasAll(['tenantName', 'phone', 'smsType', 'message', 'sentDateTime', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['tenantId', 'tenantName', 'phone', 'smsType', 'message', 'sentDateTime', 'createdAt', 'updatedAt']) &&
+                         isValidSmsLog(incoming());
+        allow update: if false;
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Nahid Ar Bari",
+  "description": "House rent, tenant, utility bills, SMS reminders, receipts, and monthly financial report manager.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

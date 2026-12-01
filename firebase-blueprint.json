@@ -1,0 +1,186 @@
+{
+  "entities": {
+    "HouseProfile": {
+      "title": "HouseProfile",
+      "description": "Property settings and owner/manager account details for Nahid Ar Bari.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated owner UID." },
+        "houseName": { "type": "string", "description": "Property or house name." },
+        "ownerName": { "type": "string", "description": "Owner display name." },
+        "accountRole": { "type": "string", "enum": ["OWNER", "MANAGER"], "description": "Active account role." },
+        "managerName": { "type": "string", "description": "Optional manager name." },
+        "managerPhone": { "type": "string", "description": "Optional manager phone number." },
+        "address": { "type": "string", "description": "Property address." },
+        "defaultElectricRate": { "type": "number", "description": "Default electricity rate per kWh unit in BDT." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "houseName", "accountRole", "defaultElectricRate", "createdAt", "updatedAt"]
+    },
+    "PropertyUnit": {
+      "title": "PropertyUnit",
+      "description": "An apartment flat or rentable unit inside the building.",
+      "type": "object",
+      "properties": {
+        "unitNumber": { "type": "string", "description": "Unique unit label such as 2A or 3B." },
+        "floor": { "type": "string", "description": "Floor name or number." },
+        "monthlyRent": { "type": "number", "description": "Base monthly rent in BDT." },
+        "status": { "type": "string", "enum": ["OCCUPIED", "VACANT"], "description": "Unit occupancy status." },
+        "defaultWaterBill": { "type": "number", "description": "Default monthly water charge." },
+        "defaultGasBill": { "type": "number", "description": "Default monthly gas charge." },
+        "defaultInternetBill": { "type": "number", "description": "Default monthly internet charge." },
+        "defaultMaintenanceBill": { "type": "number", "description": "Default monthly maintenance charge." },
+        "defaultCleaningBill": { "type": "number", "description": "Default monthly cleaning charge." },
+        "defaultParkingBill": { "type": "number", "description": "Default monthly parking charge." },
+        "notes": { "type": "string", "description": "Optional unit notes." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["unitNumber", "monthlyRent", "status", "createdAt", "updatedAt"]
+    },
+    "Tenant": {
+      "title": "Tenant",
+      "description": "Tenant profile, advance deposit, lease dates, and assigned unit.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Tenant full name." },
+        "phone": { "type": "string", "description": "Tenant mobile number for SMS and calls." },
+        "unitId": { "type": "string", "description": "Assigned unit document ID." },
+        "unitNumber": { "type": "string", "description": "Denormalized unit number." },
+        "monthlyRent": { "type": "number", "description": "Agreed monthly rent in BDT." },
+        "advanceAmount": { "type": "number", "description": "Security advance deposit in BDT." },
+        "moveInDate": { "type": "string", "description": "Move-in date (YYYY-MM-DD)." },
+        "moveOutDate": { "type": "string", "description": "Optional move-out date (YYYY-MM-DD)." },
+        "agreementExpiryDate": { "type": "string", "description": "Optional lease agreement expiry date (YYYY-MM-DD)." },
+        "nidNumber": { "type": "string", "description": "Optional national ID number." },
+        "status": { "type": "string", "enum": ["ACTIVE", "MOVED_OUT"], "description": "Tenant residency status." },
+        "notes": { "type": "string", "description": "Optional tenant remarks." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["name", "phone", "unitId", "unitNumber", "monthlyRent", "advanceAmount", "moveInDate", "status", "createdAt", "updatedAt"]
+    },
+    "MonthlyBill": {
+      "title": "MonthlyBill",
+      "description": "Monthly rent or utility bill (Water, Electricity with meter reading, Gas, Internet, Maintenance, Cleaning, Parking, Other).",
+      "type": "object",
+      "properties": {
+        "tenantId": { "type": "string", "description": "Tenant document ID." },
+        "tenantName": { "type": "string", "description": "Denormalized tenant name." },
+        "tenantPhone": { "type": "string", "description": "Denormalized tenant phone." },
+        "unitId": { "type": "string", "description": "Unit document ID." },
+        "unitNumber": { "type": "string", "description": "Denormalized unit number." },
+        "billingMonth": { "type": "string", "description": "Billing month in YYYY-MM format." },
+        "billCategory": {
+          "type": "string",
+          "enum": ["RENT", "WATER", "ELECTRICITY", "GAS", "INTERNET", "MAINTENANCE", "CLEANING", "PARKING", "OTHER"],
+          "description": "Type of bill."
+        },
+        "amount": { "type": "number", "description": "Current month bill charge in BDT." },
+        "previousDue": { "type": "number", "description": "Carried-over previous due in BDT." },
+        "paidAmount": { "type": "number", "description": "Total amount paid toward this bill." },
+        "dueDate": { "type": "string", "description": "Due date (YYYY-MM-DD)." },
+        "status": { "type": "string", "enum": ["DUE", "PARTIAL", "PAID"], "description": "Bill settlement status." },
+        "prevMeterReading": { "type": "number", "description": "Previous electricity meter reading." },
+        "currMeterReading": { "type": "number", "description": "Current electricity meter reading." },
+        "unitRate": { "type": "number", "description": "Per-kWh electricity unit rate." },
+        "notes": { "type": "string", "description": "Optional bill notes." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["tenantId", "tenantName", "unitId", "unitNumber", "billingMonth", "billCategory", "amount", "previousDue", "paidAmount", "dueDate", "status", "createdAt", "updatedAt"]
+    },
+    "PaymentRecord": {
+      "title": "PaymentRecord",
+      "description": "Recorded payment transaction with receipt number and payment method.",
+      "type": "object",
+      "properties": {
+        "receiptNumber": { "type": "string", "description": "Unique generated receipt number." },
+        "tenantId": { "type": "string", "description": "Tenant document ID." },
+        "tenantName": { "type": "string", "description": "Denormalized tenant name." },
+        "tenantPhone": { "type": "string", "description": "Denormalized tenant phone." },
+        "unitId": { "type": "string", "description": "Unit document ID." },
+        "unitNumber": { "type": "string", "description": "Denormalized unit number." },
+        "billId": { "type": "string", "description": "Optional linked MonthlyBill document ID." },
+        "billingMonth": { "type": "string", "description": "Target billing month (YYYY-MM)." },
+        "category": { "type": "string", "enum": ["RENT", "WATER", "ELECTRICITY", "GAS", "OTHER"], "description": "Payment category." },
+        "paymentMethod": { "type": "string", "enum": ["CASH", "BANK", "BKASH", "NAGAD"], "description": "Payment method." },
+        "amount": { "type": "number", "description": "Amount received in BDT." },
+        "paymentStatus": { "type": "string", "enum": ["PAID", "PARTIAL", "DUE"], "description": "Payment status label." },
+        "transactionId": { "type": "string", "description": "Optional Bank/bKash/Nagad transaction reference." },
+        "paidDateTime": { "type": "string", "description": "Readable payment date and time." },
+        "notes": { "type": "string", "description": "Optional payment notes." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["receiptNumber", "tenantId", "tenantName", "unitId", "unitNumber", "billingMonth", "category", "paymentMethod", "amount", "paymentStatus", "paidDateTime", "createdAt", "updatedAt"]
+    },
+    "PropertyExpense": {
+      "title": "PropertyExpense",
+      "description": "Monthly building expense used to compute Net Income in monthly reports.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Expense description." },
+        "category": { "type": "string", "enum": ["MAINTENANCE", "UTILITY", "CLEANING", "TAX", "OTHER"], "description": "Expense category." },
+        "billingMonth": { "type": "string", "description": "Month (YYYY-MM)." },
+        "amount": { "type": "number", "description": "Expense amount in BDT." },
+        "expenseDate": { "type": "string", "description": "Expense date (YYYY-MM-DD)." },
+        "notes": { "type": "string", "description": "Optional expense remarks." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["title", "category", "billingMonth", "amount", "expenseDate", "createdAt", "updatedAt"]
+    },
+    "SmsLog": {
+      "title": "SmsLog",
+      "description": "Record of SIM SMS confirmations and due reminders prepared/sent.",
+      "type": "object",
+      "properties": {
+        "tenantId": { "type": "string", "description": "Optional tenant document ID." },
+        "tenantName": { "type": "string", "description": "Recipient tenant name." },
+        "phone": { "type": "string", "description": "Recipient mobile number." },
+        "smsType": {
+          "type": "string",
+          "enum": ["RENT_CONFIRMATION", "DUE_REMINDER", "MONTHLY_RENT_REMINDER", "BILL_REMINDER", "CUSTOM"],
+          "description": "SMS template category."
+        },
+        "message": { "type": "string", "description": "SMS body content." },
+        "sentDateTime": { "type": "string", "description": "Timestamp string when SMS composer was launched." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["tenantName", "phone", "smsType", "message", "sentDateTime", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/HouseProfile" },
+      "description": "Owner/manager property configuration profile."
+    },
+    "/users/{userId}/units/{unitId}": {
+      "schema": { "$ref": "#/entities/PropertyUnit" },
+      "description": "Rentable units in the property."
+    },
+    "/users/{userId}/tenants/{tenantId}": {
+      "schema": { "$ref": "#/entities/Tenant" },
+      "description": "Tenants and lease agreements."
+    },
+    "/users/{userId}/bills/{billId}": {
+      "schema": { "$ref": "#/entities/MonthlyBill" },
+      "description": "Monthly rent and utility bills."
+    },
+    "/users/{userId}/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/PaymentRecord" },
+      "description": "Payment transactions and receipts."
+    },
+    "/users/{userId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/PropertyExpense" },
+      "description": "Building maintenance and operational expenses."
+    },
+    "/users/{userId}/smsLogs/{logId}": {
+      "schema": { "$ref": "#/entities/SmsLog" },
+      "description": "SMS dispatch logs."
+    }
+  }
+}
